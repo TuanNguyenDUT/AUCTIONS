@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::title}, ~{::main})}">
+  <head>
+    <title>My Auctions - Auctions</title>
+  </head>
+  <body>
+    <main>
+      <style>
+        .auctions-header {
+          background: linear-gradient(135deg, #0d6efd20 0%, #0d6efd05 100%);
+          border-radius: 20px;
+          padding: 2rem;
+          margin-bottom: 2rem;
+        }
+
+        .auction-card {
+          background: white;
+          border-radius: 15px;
+          border: 1px solid rgba(0, 0, 0, 0.1);
+          overflow: hidden;
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .auction-card:hover {
+          transform: translateY(-5px);
+          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .auction-image {
+          width: 100%;
+          height: 200px;
+          object-fit: cover;
+        }
+
+        .auction-status {
+          position: absolute;
+          top: 1rem;
+          right: 1rem;
+          padding: 0.5rem 1rem;
+          border-radius: 20px;
+          font-weight: 600;
+          font-size: 0.875rem;
+        }
+
+        .status-draft {
+          background: #e9ecef;
+          color: #495057;
+        }
+
+        .status-active {
+          background: #d1e7dd;
+          color: #0f5132;
+        }
+
+        .status-ended {
+          background: #f8d7da;
+          color: #842029;
+        }
+
+        .auction-info {
+          padding: 1.5rem;
+        }
+
+        .auction-price {
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: #0d6efd;
+        }
+
+        .auction-time {
+          font-size: 0.875rem;
+          color: #6c757d;
+        }
+
+        .btn-auction {
+          border-radius: 10px;
+          padding: 0.75rem 1.5rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          transition: all 0.3s ease;
+        }
+
+        .btn-auction:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 5px 15px rgba(13, 110, 253, 0.3);
+        }
+
+        .no-auctions {
+          text-align: center;
+          padding: 3rem;
+          background: #f8f9fa;
+          border-radius: 15px;
+          margin-top: 2rem;
+        }
+
+        .no-auctions i {
+          font-size: 3rem;
+          color: #dee2e6;
+          margin-bottom: 1rem;
+        }
+      </style>
+
+      <div class="auctions-header">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="mb-2">My Auctions</h2>
+            <p class="text-muted mb-0">Manage your auction listings</p>
+          </div>
+          <a href="/auctions/create" class="btn btn-primary btn-auction"> <i class="bi bi-plus-lg me-2"></i>Create New Auction </a>
+        </div>
+      </div>
+
+      <!-- Success Message -->
+      <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+
+      <!-- Error Message -->
+      <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+
+      <!-- Filter tabs -->
+      <div class="btn-group mb-4">
+        <a th:href="@{/auctions}" class="btn" th:classappend="${currentStatus == null} ? 'btn-primary' : 'btn-outline-primary'">All</a>
+        <a th:href="@{/auctions(status=draft)}" class="btn" th:classappend="${currentStatus == 'draft'} ? 'btn-primary' : 'btn-outline-primary'">Draft</a>
+        <a th:href="@{/auctions(status=active)}" class="btn" th:classappend="${currentStatus == 'active'} ? 'btn-primary' : 'btn-outline-primary'">Active</a>
+        <a th:href="@{/auctions(status=ended)}" class="btn" th:classappend="${currentStatus == 'ended'} ? 'btn-primary' : 'btn-outline-primary'">Ended</a>
+      </div>
+
+      <!-- Auctions Grid -->
+      <div class="row row-cols-1 row-cols-md-3 g-4" th:if="${not #lists.isEmpty(auctions)}">
+        <div class="col" th:each="auction : ${auctions}">
+          <div class="auction-card">
+            <div class="position-relative">
+              <img th:if="${auction.image}" th:src="@{'/images/auctions/' + ${auction.image}}" th:alt="${auction.productName}" class="auction-image" />
+              <img th:unless="${auction.image}" src="/images/placeholder.jpg" th:alt="${auction.productName}" class="auction-image" />
+              <span th:class="'auction-status ' + 'status-' + ${#strings.toLowerCase(auction.status)}" th:text="${auction.status}">Status</span>
+            </div>
+            <div class="auction-info">
+              <h5 class="mb-2" th:text="${auction.productName}">Product Name</h5>
+              <p class="text-muted mb-3" th:text="${#strings.abbreviate(auction.description, 100)}">Description</p>
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="price-label">Starting Price:</div>
+                <div class="auction-price" th:text="${#numbers.formatInteger(auction.startingPrice, 0, 'POINT') + ' VNĐ'}">0 VNĐ</div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="auction-time">
+                  <i class="bi bi-clock me-1"></i>
+                  <span th:if="${auction.status == 'DRAFT'}">Not started</span>
+                  <span th:if="${auction.status != 'DRAFT'}" th:text="${'Ends: ' + #temporals.format(auction.endTime, 'dd MMM yyyy HH:mm')}">End Time</span>
+                </div>
+              </div>
+              <!-- Action Buttons -->
+              <div th:if="${auction.status == 'DRAFT'}" class="d-flex gap-2">
+                <a th:href="@{'/auctions/edit/' + ${auction.id}}" class="btn btn-outline-primary btn-sm flex-grow-1"> <i class="bi bi-pencil me-1"></i>Edit </a>
+                <form th:action="@{'/auctions/delete/' + ${auction.id}}" method="post" class="flex-grow-1">
+                  <button type="submit" class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Are you sure you want to delete this auction?')">
+                    <i class="bi bi-trash me-1"></i>Delete
+                  </button>
+                </form>
+              </div>
+              <a th:if="${auction.status != 'DRAFT'}" th:href="@{'/auctions/' + ${auction.id}}" class="btn btn-primary btn-sm w-100">View Details</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <nav aria-label="Page navigation" class="mt-4" th:if="${totalPages > 1}">
+        <ul class="pagination justify-content-center">
+          <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+            <a class="page-link" th:href="@{/auctions(page=${currentPage - 1}, status=${currentStatus})}" aria-label="Previous">
+              <span aria-hidden="true">&laquo;</span>
+            </a>
+          </li>
+
+          <li class="page-item" th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${pageNum == currentPage} ? 'active'">
+            <a class="page-link" th:href="@{/auctions(page=${pageNum}, status=${currentStatus})}" th:text="${pageNum + 1}">1</a>
+          </li>
+
+          <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+            <a class="page-link" th:href="@{/auctions(page=${currentPage + 1}, status=${currentStatus})}" aria-label="Next">
+              <span aria-hidden="true">&raquo;</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- No Auctions Message -->
+      <div th:if="${#lists.isEmpty(auctions)}" class="no-auctions">
+        <i class="bi bi-inbox"></i>
+        <h4>No Auctions Found</h4>
+        <p class="text-muted">You haven't created any auctions yet.</p>
+        <a href="/auctions/create" class="btn btn-primary btn-auction mt-3"> <i class="bi bi-plus-lg me-2"></i>Create Your First Auction </a>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: layout(~{::title}, ~{::main})}">
+  <head>
+    <title>Transaction History - Auctions</title>
+  </head>
+  <body>
+    <main>
+      <style>
+        .transaction-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .transaction-header {
+            background: linear-gradient(135deg, #2563eb20 0%, #2563eb05 100%);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2.5rem;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .transaction-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" fill="%232563eb10"/></svg>') repeat;
+            opacity: 0.5;
+        }
+
+        .transaction-header h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #1e40af;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .transaction-section {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            border: 2px solid #e2e8f0;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .transaction-card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .transaction-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+
+        .transaction-card-header {
+            padding: 1.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .transaction-card-body {
+            padding: 1.5rem;
+        }
+
+        .transaction-card-footer {
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .amount {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .amount i {
+            margin-right: 0.5rem;
+            font-size: 1.25rem;
+        }
+
+        .status-badge {
+            padding: 0.75rem 1.5rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .status-badge i {
+            margin-right: 0.5rem;
+        }
+
+        .status-completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-pending {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .status-failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: white;
+            border-radius: 20px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #94a3b8;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state h3 {
+            color: #1e40af;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state p {
+            color: #64748b;
+            margin-bottom: 2rem;
+        }
+
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .pagination {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .page-item {
+            margin: 0;
+        }
+
+        .page-link {
+            padding: 1rem 1.5rem;
+            color: #1e40af;
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            margin: 0;
+            font-weight: 500;
+            min-width: 3rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .page-item:first-child .page-link {
+            border-top-left-radius: 15px;
+            border-bottom-left-radius: 15px;
+        }
+
+        .page-item:last-child .page-link {
+            border-top-right-radius: 15px;
+            border-bottom-right-radius: 15px;
+        }
+
+        .page-link:hover {
+            background-color: #f1f5f9;
+            color: #2563eb;
+            border-color: #2563eb;
+            z-index: 2;
+            position: relative;
+        }
+
+        .page-item.active .page-link {
+            background-color: #2563eb;
+            color: white;
+            border-color: #2563eb;
+            z-index: 3;
+        }
+
+        .page-item.disabled .page-link {
+            color: #94a3b8;
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        @media (max-width: 768px) {
+            .transaction-header {
+                padding: 2rem;
+            }
+            
+            .transaction-section {
+                padding: 1rem;
+            }
+            
+            .transaction-card-header,
+            .transaction-card-body,
+            .transaction-card-footer {
+                padding: 1rem;
+            }
+
+            .amount {
+                font-size: 1.25rem;
+                margin-top: 1rem;
+                justify-content: flex-start;
+            }
+
+            .status-badge {
+                padding: 0.5rem 1rem;
+            }
+        }
+      </style>
+
+      <div class="transaction-container">
+        <div class="transaction-header">
+            <h1>Transaction History</h1>
+        </div>
+
+        <!-- Buyer View -->
+        <div sec:authorize="hasRole('BUYER')">
+            <div th:if="${#lists.isEmpty(buyerTransactions)}" class="empty-state">
+                <i class="bi bi-cart"></i>
+                <h3>No Purchases Yet</h3>
+                <p>You haven't made any purchases yet. Start exploring our auctions!</p>
+                <a href="/auctions/browse" class="btn btn-primary">
+                    <i class="bi bi-search me-2"></i>Browse Auctions
+                </a>
+            </div>
+
+            <div th:if="${not #lists.isEmpty(buyerTransactions)}" class="transaction-section">
+                <div th:each="transaction : ${buyerTransactions}" class="transaction-card">
+                    <div class="transaction-card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0" th:text="${transaction.itemName}">Product Name</h5>
+                        <span th:class="'status-badge ' + 'status-' + ${#strings.toLowerCase(transaction.status)}">
+                            <i class="bi" th:classappend="${
+                                transaction.status == T(com.example.auctions.model.TransactionStatus).COMPLETED ? 'bi-check-circle' :
+                                transaction.status == T(com.example.auctions.model.TransactionStatus).PENDING ? 'bi-clock' :
+                                'bi-x-circle'
+                            }"></i>
+                            <span th:text="${transaction.status}">Status</span>
+                        </span>
+                    </div>
+                    <div class="transaction-card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-2">
+                                    <strong>Seller:</strong>
+                                    <span th:text="${transaction.seller.fullName}">Seller Name</span>
+                                </p>
+                                <p class="mb-2">
+                                    <strong>Transaction Date:</strong>
+                                    <span th:text="${#temporals.format(transaction.transactionDate, 'dd MMM yyyy HH:mm')}">Date</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <p class="mb-2">Amount:</p>
+                                <div class="amount">
+                                    <i class="bi bi-cash"></i>
+                                    <span th:text="${#numbers.formatInteger(transaction.price, 0, 'POINT') + ' VNĐ'}">0 VNĐ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="transaction-card-footer">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <p class="mb-0"><strong>Payment Details:</strong></p>
+                                <p class="mb-0 text-muted">
+                                    Payment Method: VNPay<br>
+                                    Status: <span th:text="${transaction.status}">Status</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <a th:if="${transaction.status == T(com.example.auctions.model.TransactionStatus).PENDING}"
+                                   th:href="@{/transactions/payment/{id}(id=${transaction.id})}"
+                                   class="btn btn-primary">
+                                    <i class="bi bi-credit-card me-2"></i>Pay Now
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-container">
+                    <nav aria-label="Transaction history pagination">
+                        <ul class="pagination">
+                            <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/transactions/history(page=${currentPage - 1})}" aria-label="Previous">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                th:classappend="${pageNum == currentPage ? 'active' : ''}">
+                                <a class="page-link" th:href="@{/transactions/history(page=${pageNum})}" 
+                                   th:text="${pageNum + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/transactions/history(page=${currentPage + 1})}" aria-label="Next">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seller View -->
+        <div sec:authorize="hasRole('SELLER')">
+            <div th:if="${#lists.isEmpty(sellerTransactions)}" class="empty-state">
+                <i class="bi bi-shop"></i>
+                <h3>No Sales Yet</h3>
+                <p>You haven't sold any items yet. Create your first auction!</p>
+                <a href="/auctions/create" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-2"></i>Create New Auction
+                </a>
+            </div>
+
+            <div th:if="${not #lists.isEmpty(sellerTransactions)}" class="transaction-section">
+                <div th:each="transaction : ${sellerTransactions}" class="transaction-card">
+                    <div class="transaction-card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0" th:text="${transaction.itemName}">Product Name</h5>
+                        <span th:class="'status-badge ' + 'status-' + ${#strings.toLowerCase(transaction.status)}">
+                            <i class="bi" th:classappend="${
+                                transaction.status == T(com.example.auctions.model.TransactionStatus).COMPLETED ? 'bi-check-circle' :
+                                transaction.status == T(com.example.auctions.model.TransactionStatus).PENDING ? 'bi-clock' :
+                                'bi-x-circle'
+                            }"></i>
+                            <span th:text="${transaction.status}">Status</span>
+                        </span>
+                    </div>
+                    <div class="transaction-card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-2">
+                                    <strong>Buyer:</strong>
+                                    <span th:text="${transaction.buyer.fullName}">Buyer Name</span>
+                                </p>
+                                <p class="mb-2">
+                                    <strong>Transaction Date:</strong>
+                                    <span th:text="${#temporals.format(transaction.transactionDate, 'dd MMM yyyy HH:mm')}">Date</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <p class="mb-2">Amount:</p>
+                                <div class="amount">
+                                    <i class="bi bi-cash"></i>
+                                    <span th:text="${#numbers.formatInteger(transaction.price, 0, 'POINT') + ' VNĐ'}">0 VNĐ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="transaction-card-footer">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <p class="mb-0"><strong>Payment Details:</strong></p>
+                                <p class="mb-0 text-muted">
+                                    Payment Method: VNPay<br>
+                                    Status: <span th:text="${transaction.status}">Status</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-container">
+                    <nav aria-label="Transaction history pagination">
+                        <ul class="pagination">
+                            <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/transactions/history(page=${currentPage - 1})}" aria-label="Previous">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                th:classappend="${pageNum == currentPage ? 'active' : ''}">
+                                <a class="page-link" th:href="@{/transactions/history(page=${pageNum})}" 
+                                   th:text="${pageNum + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/transactions/history(page=${currentPage + 1})}" aria-label="Next">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
